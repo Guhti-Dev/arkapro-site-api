@@ -21,3 +21,9 @@ public sealed record SitePlan(
     decimal YearlyMonthlyPrice, bool IsHighlighted, string? ButtonText, IReadOnlyList<string> Items);
 
 public sealed record SiteFaq(string Question, string Answer);
+
+/// <summary>Página de divulgação do plano (arkapro.com.br/plano/{código}): qualquer plano ativo, público ou não.</summary>
+public sealed record SitePlanPage(SitePlan Plan, int TrialDays, bool IsPublic, int? MaxUsers, int? MaxBudgetsPerMonth);
+
+/// <summary>Como fica no cache (Plan nulo = o manager disse que o código não existe).</summary>
+public sealed record SitePlanLookup(SitePlanPage? Plan);

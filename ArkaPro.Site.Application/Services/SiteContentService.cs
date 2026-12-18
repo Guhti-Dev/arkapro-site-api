@@ -66,6 +66,35 @@ public sealed class SiteContentService
         }
     }
 
+    /// <summary>
+    /// Plano do link de divulgação (/plano/{código}). Mesma ordem do conteúdo: Redis <c>plan:{código}</c> →
+    /// manager → última cópia <c>plan:{código}:last</c>. Código que não existe → <see cref="NotFoundException"/>.
+    /// </summary>
+    public async Task<SitePlanPage> GetPlanAsync(string code, CancellationToken ct = default)
+    {
+        var normalized = new string((code ?? string.Empty).Trim().TrimStart('#').ToUpperInvariant().Where(char.IsLetterOrDigit).ToArray());
+        if (normalized.Length is 0 or > 40) throw new NotFoundException("Plano não encontrado.");
+
+        SitePlanLookup lookup;
+        try
+        {
+            lookup = await _cache.GetOrSetAsync($"plan:{normalized}", async c =>
+            {
+                var plan = await _manager.GetPlanAsync(normalized, c);
+                if (plan is not null) await _cache.SetAsync($"plan:{normalized}:last", plan, ttl: null, c);
+                return new SitePlanLookup(plan);
+            }, _ttl, ct);
+        }
+        catch (ServiceUnavailableException ex)
+        {
+            var last = await _cache.GetAsync<SitePlanPage>($"plan:{normalized}:last", ct);
+            if (last is null) throw;
+            _logger.LogWarning(ex, "Manager indisponível; servindo a última cópia do plano {Code}.", normalized);
+            return last;
+        }
+        return lookup.Plan ?? throw new NotFoundException("Plano não encontrado.");
+    }
+
     private async Task<SiteContent> LoadFromManagerAsync(CancellationToken ct)
     {
         var content = await _manager.GetContentAsync(ct);

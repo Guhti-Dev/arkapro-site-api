@@ -42,6 +42,16 @@ public class SiteController : ControllerBase
     [ProducesResponseType(typeof(IReadOnlyList<SitePlan>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Plans(CancellationToken ct) => Ok((await _content.GetAsync(ct)).Plans);
 
+    /// <summary>
+    /// Plano pelo código do link de divulgação (arkapro.com.br/plano/TC4A6KA): qualquer plano ativo,
+    /// público ou não. 404 = código não existe.
+    /// </summary>
+    [HttpGet("plans/{code}")]
+    [ProducesResponseType(typeof(SitePlanPage), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> Plan(string code, CancellationToken ct) => Ok(await _content.GetPlanAsync(code, ct));
+
     [HttpGet("faq")]
     [ProducesResponseType(typeof(IReadOnlyList<SiteFaq>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Faq(CancellationToken ct) => Ok((await _content.GetAsync(ct)).Faq);

@@ -14,7 +14,6 @@ namespace ArkaPro.Site.Infrastructure.Manager;
 /// </summary>
 public sealed class ManagerContentClient : IManagerContent
 {
-    private const string Path = "internal/site/content";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly HttpClient _http;
@@ -26,7 +25,14 @@ public sealed class ManagerContentClient : IManagerContent
         _settings = settings.Value;
     }
 
-    public async Task<SiteContent> GetContentAsync(CancellationToken cancellationToken = default)
+    public async Task<SiteContent> GetContentAsync(CancellationToken cancellationToken = default) =>
+        await GetAsync<SiteContent>("internal/site/content", notFoundIsNull: false, cancellationToken)
+            ?? throw new ServiceUnavailableException("Manager respondeu vazio.");
+
+    public Task<SitePlanPage?> GetPlanAsync(string code, CancellationToken cancellationToken = default) =>
+        GetAsync<SitePlanPage>($"internal/site/plans/{Uri.EscapeDataString(code)}", notFoundIsNull: true, cancellationToken);
+
+    private async Task<T?> GetAsync<T>(string path, bool notFoundIsNull, CancellationToken cancellationToken) where T : class
     {
         if (_http.BaseAddress is null)
             throw new ServiceUnavailableException("Manager não configurado (Manager__BaseUrl).");
@@ -34,7 +40,7 @@ public sealed class ManagerContentClient : IManagerContent
         HttpResponseMessage response;
         try
         {
-            response = await SendWithRetryAsync(cancellationToken);
+            response = await SendWithRetryAsync(path, cancellationToken);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellationToken.IsCancellationRequested)
         {
@@ -43,11 +49,12 @@ public sealed class ManagerContentClient : IManagerContent
 
         using (response)
         {
+            if (notFoundIsNull && response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
             if (!response.IsSuccessStatusCode)
                 throw new ServiceUnavailableException($"Manager respondeu {(int)response.StatusCode}.");
             try
             {
-                return await response.Content.ReadFromJsonAsync<SiteContent>(Json, cancellationToken)
+                return await response.Content.ReadFromJsonAsync<T>(Json, cancellationToken)
                     ?? throw new ServiceUnavailableException("Manager respondeu vazio.");
             }
             catch (JsonException ex)
@@ -61,11 +68,11 @@ public sealed class ManagerContentClient : IManagerContent
     /// GET com uma nova tentativa se a conexão cair (ex.: conexão antiga do pool depois que o
     /// manager reiniciou). Só leitura: repetir é seguro. Timeout não repete.
     /// </summary>
-    private async Task<HttpResponseMessage> SendWithRetryAsync(CancellationToken cancellationToken)
+    private async Task<HttpResponseMessage> SendWithRetryAsync(string path, CancellationToken cancellationToken)
     {
         for (var attempt = 1; ; attempt++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, Path);
+            using var request = new HttpRequestMessage(HttpMethod.Get, path);
             request.Headers.Add("X-Api-Key", _settings.ApiKey);
             try
             {

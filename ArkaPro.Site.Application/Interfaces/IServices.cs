@@ -7,6 +7,10 @@ public interface IManagerContent
 {
     /// <exception cref="Domain.Exceptions.ServiceUnavailableException">Manager fora ou respondendo erro.</exception>
     Task<SiteContent> GetContentAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Plano pelo código do link de divulgação. Nulo = não existe (ou inativo/excluído).</summary>
+    /// <exception cref="Domain.Exceptions.ServiceUnavailableException">Manager fora ou respondendo erro.</exception>
+    Task<SitePlanPage?> GetPlanAsync(string code, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
