@@ -32,10 +32,13 @@ builder.Services.AddRateLimiter(o =>
         }));
 });
 
-// Atrás do nginx da VPS: confia no X-Forwarded-For (a API só é acessível pelo proxy)
+// Atrás de dois proxies: nginx da VPS -> nginx do arkapro-site -> esta API (que só é
+// acessível pelo site). ForwardLimit 2 pega o IP do visitante, não o da VPS/gateway;
+// sem isso todos os visitantes dividiriam o mesmo limite por IP.
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 2;
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
