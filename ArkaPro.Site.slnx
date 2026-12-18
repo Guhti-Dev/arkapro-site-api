@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="ArkaPro.Site.Api/ArkaPro.Site.Api.csproj" />
+  <Project Path="ArkaPro.Site.Application/ArkaPro.Site.Application.csproj" />
+  <Project Path="ArkaPro.Site.Domain/ArkaPro.Site.Domain.csproj" />
+  <Project Path="ArkaPro.Site.Infrastructure/ArkaPro.Site.Infrastructure.csproj" />
+</Solution>

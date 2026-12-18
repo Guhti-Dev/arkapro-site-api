@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+.DS_Store
+
+# Segredos: nunca versionar
+.env*
+*service-account*.json
